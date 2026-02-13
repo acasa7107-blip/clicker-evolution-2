@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clicker Épico: Personajes, Mascotas y Renacimientos</title>
+    <style>
+        body {
+            font-family: 'Arial Black', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+            text-shadow: 2px 2px 4px #000;
+            transition: background 0.5s ease;
+            overflow-x: hidden;
+        }
+        #header {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            max-width: 800px;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .header-item {
+            text-align: center;
+            background: rgba(0,0,0,0.3);
+            padding: 10px 20px;
+            border-radius: 20px;
+            margin: 5px;
+        }
+        #event-timer {
+            font-size: 2.5em;
+            color: #FFD700;
+            text-shadow: 0 0 10px #FFD700;
+            margin-bottom: 10px;
+            display: none;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        #clicker {
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            border: 5px solid #FFD700;
+            margin-bottom: 20px;
+        }
+        #clicker:hover {
+            transform: scale(1.05);
+        }
+        #clicker:active {
+            transform: scale(0.98);
+        }
+        #clicker.event {
+            border-color: #FF4500;
+            box-shadow: 0 20px 40px rgba(255,69,0,0.5);
+            animation: glow 0.5s infinite alternate;
+        }
+        @keyframes glow {
+            from { box-shadow: 0 20px 40px rgba(255,69,0,0.5); }
+            to { box-shadow: 0 20px 40px rgba(255,69,0,0.8), 0 0 40px #FF4500; }
+        }
+        .emoji.huge { font-size: 10em; line-height: 1; margin-bottom: -20px; }
+        .name.big { font-size: 1.8em; font-weight: bold; }
+        .power { font-size: 1.5em; color: #32CD32; font-weight: bold; }
+        #equip-section {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+        #equip-container {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 10px;
+            max-width: 90vw;
+            scrollbar-width: thin;
+        }
+        .equip-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            border: 3px solid transparent;
+            flex-shrink: 0;
+        }
+        .equip-btn:hover {
+            transform: scale(1.1);
+        }
+        .equip-btn.active {
+            border-color: #FFD700;
+            box-shadow: 0 0 20px #FFD700;
+        }
+        .equip-emoji { font-size: 3em; }
+        #shop-btn {
+            padding: 15px 30px;
+            background: linear-gradient(145deg, #FFD700, #FFA500);
+            border: none;
+            border-radius: 30px;
+            font-size: 1.5em;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+        }
+        #shop-btn:hover {
+            transform: scale(1.05);
+        }
+        #shop {
+            display: none;
+            max-width: 800px;
+            background: rgba(0,0,0,0.8);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+        #tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 20px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: #FFD700;
+            color: #000;
+        }
+        #tab-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .shop-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+        }
+        .shop-item, .pet-shop-item {
+            background: rgba(255,255,255,0.9);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            min-width: 150px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        .shop-emoji { font-size: 4em; margin-bottom: 10px; }
+        .buy-btn {
+            padding: 10px 20px;
+            background: linear-gradient(145deg, #32CD32, #90EE90);
+            border: none;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.2s;
+        }
+        .buy-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+        }
+        .buy-btn:disabled {
+            background: #808080;
+            cursor: not-allowed;
+        }
+        .bought {
+            color: #32CD32;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        .rebirth-info {
+            text-align: center;
+            font-size: 1.3em;
+        }
+        .rebirth-btn {
+            padding: 20px 40px;
+            background: linear-gradient(145deg, #FF1493, #C71585);
+            border: none;
+            border-radius: 30px;
+            color: white;
+            font-size: 1.5em;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 20px 0;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            transition: transform 0.2s;
+        }
+        .rebirth-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+        }
+        #close-shop {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            background: #FF4500;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 1.5em;
+            cursor: pointer;
+        }
+        @media (max-width: 600px) {
+            #header { font-size: 1.2em; }
+            #clicker { width: 250px; height: 250px; }
+            .emoji.huge { font-size: 8em; }
+            .shop-section { flex-direction: column; align-items: center; }
+        }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <div class="header-item">Oro: <span id="coins">0</span></div>
+        <div class="header-item">Oro/s: <span id="cps">0</span></div>
+        <div class="header-item">Renacs: <span id="renacs">0</span></div>
+        <div class="header-item">Clics: <span id="totalclicks">0</span></div>
+    </div>
+    <div id="event-timer"></div>
+    <div id="clicker" onclick="mainClick(event)"></div>
+    <div id="equip-section">
+        <div style="font-size:1.2em;">Equipo:</div>
+        <div id="equip-container"></div>
+    </div>
+    <button id="shop-btn" onclick="toggleShop()">🛒 TIENDA</button>
+    <div id="shop">
+        <button id="close-shop" onclick="toggleShop()">X</button>
+        <div id="tabs"></div>
+        <div id="tab-content"></div>
+    </div>
+
+    <script>
+        let coins = 0;
+        let totalClicks = 0;
+        let rebirths = 0;
+        let nextRebirthCost = 1e12;
+        let equipped = 0;
+        let shopVisible = false;
+        let currentTab = 'personajes';
+        let clickEventMulti = 1;
+        let eventEndTime = 0;
+        let cpsRaw = 0;
+        let globalMulti = 1;
+        let ownedChars = new Set();
+        let cpsInterval;
+
+        const charNames = ['Célula', 'Hormiga', 'Lápiz', 'Pegamento', 'Donut', 'Teléfono', 'Balón', 'Cubo', 'Bicicleta', 'Moto', 'Auto', 'Agricultor', 'Ninja', 'Soldado', 'Guerrero', 'Demonio', 'Monstruo', 'Dragón', 'Cebra', 'Caballo', 'Avión', 'Tanque de Guerra', 'Elefante', 'Mamut', 'Rinoceronte', 'Elemental', 'Soldado Glaciar', 'Océano', 'Volcán', 'Titán', 'Brujo', 'Zombie', 'Vampiro', 'Elfo', 'Samurai', 'Aldeano', 'Guardián', 'Afrodita', 'Atlas', 'Goliat', 'Alien X', 'Tigre Celestial'];
+        const charEmojis = ['🦠','🐜','✏️','🧴','🍩','📱','⚽','🧊','🚲','🏍️','🚗','👨‍🌾','🥷','🪖','⚔️','👹','👺','🐲','🦓','🐎','✈️','🛡️','🐘','🦣','🦏','🌪️','❄️🛡️','🌊','🌋','💪','🧙‍♂️','🧟','🧛','🧝‍♂️','⚔️','👨‍🌾','🛡️','💃','🗺️','🦾','👽','🐯⭐'];
+        let characters = charNames.map((name, i) => ({
+            id: i,
+            name,
+            emoji: charEmojis[i],
+            power: Math.pow(1.8, i),
+            cost: Math.floor(10 * Math.pow(1.4, i * 2)),
+            owned: false,
+            bg: `linear-gradient(to bottom, hsl(${(i * 8.7) % 360}, 70%, 85%), hsl(${((i * 8.7 + 120) % 360)}, 60%, 65%))`
+        }));
+
+        const multNames = ['Cobre', 'Hierro', 'Acero', 'Titanio', 'Platino', 'Esmeralda', 'Rubí', 'Zafiro', 'Diamante', 'Obsidiana', 'Ópalo', 'Perla Negra', 'Amatista', 'Topacio', 'Tanzanita', 'Paladio', 'Rodio', 'Iridio', 'Meteórico', 'Legendrystal', 'Inmortal', 'Divino', 'Celestial', 'Cósmico', 'Galáctico', 'Universal', 'Infinito'];
+        const multMultis = [1.5,2,3,5,10,25,50,100,250,500,1000,2500,5000,1e4,3e4,1e5,3e5,1e6,5e6,1e7,5e7,1e8,5e8,1e9,1e12,1e15,1e18];
+        let multipliers = multNames.map((name, i) => ({
+            name,
+            multi: multMultis[i],
+            cost: Math.floor(1e3 * Math.pow(10, i * 0.35)),
+            owned: false
+        }));
+
+        let pets = [
+            { name: 'Fénix', emoji: '🕊️🔥', gps: 1, baseCost: 100, count: 0 },
+            { name: 'Kraken', emoji: '🐙', gps: 10, baseCost: 2500, count: 0 },
+            { name: 'Leviatán', emoji: '🐋', gps: 100, baseCost: 4e4, count: 0 },
+            { name: 'Fenrir', emoji: '🐺', gps: 1e3, baseCost: 1e6, count: 0 },
+            { name: 'Hidra', emoji: '🐍🐍🐍', gps: 1e4, baseCost: 2e7, count: 0 },
+            { name: 'Cerbero', emoji: '🐕👹', gps: 1e5, baseCost: 5e8, count: 0 },
+            { name: 'Yamata', emoji: '🐉', gps: 1e6, baseCost: 1e10, count: 0 },
+            { name: 'Dragón Negro Ancestral', emoji: '🐲⚫', gps: 1e7, baseCost: 3e11, count: 0 }
+        ];
+
+        const tabs = ['personajes', 'multiplicadores', 'mascotas', 'renacer'];
+
+        function format(num) {
+            if (num === 0) return '0';
+            const suffixes = ['', 'k', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No'];
+            let i = 0;
+            while (num >= 1000 && i < suffixes.length - 1) {
+                num /= 1000;
+                i++;
+            }
+            return num.toPrecision(4).replace(/\.?0+$/, '') + suffixes[i];
+        }
+
+        function getRebirthMulti() {
+            return Math.pow(1.12, rebirths);
+        }
+
+        function getClickPower() {
+            return characters[equipped].power * globalMulti * getRebirthMulti();
+        }
+
+        function getCps() {
+            return cpsRaw * globalMulti * getRebirthMulti();
+        }
+
+        function computeCpsRaw() {
+            cpsRaw = pets.reduce((sum, p) => sum + p.count * p.gps, 0);
+        }
+
+        function computeGlobalMulti() {
+            globalMulti = multipliers.reduce((prod, m) => m.owned ? prod * m.multi : prod, 1);
+        }
+
+        function getNextPetCost(i) {
+            return Math.floor(pets[i].baseCost * Math.pow(1.15, pets[i].count));
+        }
+
+        function mainClick(e) {
+            const amount = getClickPower() * clickEventMulti;
+            coins += amount;
+            totalClicks++;
+            if (totalClicks % 10000 === 0) {
+                eventEndTime = Date.now() + 5 * 60 * 1000;
+            }
+            const rect = e.currentTarget.getBoundingClientRect();
+            createParticle(rect.left + rect.width / 2, rect.top + rect.height / 2, amount);
+            updateDisplay();
+        }
+
+        function createParticle(x, y, amount) {
+            const p = document.createElement('span');
+            p.style.cssText = `
+                position: fixed;
+                left: ${x}px;
+                top: ${y}px;
+                pointer-events: none;
+                z-index: 10000;
+                font-size: 28px;
+                color: #FFD700;
+                font-weight: bold;
+                text-shadow: 2px 2px 4px #000;
+                transform: translate(-50%, -50%);
+            `;
+            p.textContent = `+${format(amount)}`;
+            document.body.appendChild(p);
+            let opacity = 1;
+            let vy = -2;
+            const animate = () => {
+                const top = parseFloat(p.style.top) + vy;
+                vy -= 0.1;
+                opacity -= 0.02;
+                p.style.top = top + 'px';
+                p.style.opacity = opacity;
+                if (opacity > 0) requestAnimationFrame(animate);
+                else p.remove();
+            };
+            requestAnimationFrame(animate);
+        }
+
+        function buyChar(i) {
+            const c = characters[i];
+            if (c.owned || coins < c.cost) return;
+            coins -= c.cost;
+            c.owned = true;
+            ownedChars.add(i);
+            updateDisplay();
+            saveGame();
+        }
+
+        function buyMulti(i) {
+            const m = multipliers[i];
+            if (m.owned || coins < m.cost) return;
+            coins -= m.cost;
+            m.owned = true;
+            computeGlobalMulti();
+            updateDisplay();
+            saveGame();
+        }
+
+        function buyPet(i) {
+            const cost = getNextPetCost(i);
+            if (coins < cost) return;
+            coins -= cost;
+            pets[i].count++;
+            computeCpsRaw();
+            updateDisplay();
+            saveGame();
+        }
+
+        function doRebirth() {
+            if (coins < nextRebirthCost) return;
+            coins = 0;
+            pets.forEach(p => p.count = 0);
+            computeCpsRaw();
+            rebirths++;
+            nextRebirthCost *= 25;
+            computeGlobalMulti();
+            updateDisplay();
+            saveGame();
+        }
+
+        function equip(i) {
+            equipped = i;
+            document.body.style.background = characters[i].bg;
+            updateDisplay();
+            saveGame();
+        }
+
+        function toggleShop() {
+            shopVisible = !shopVisible;
+            const shop = document.getElementById('shop');
+            shop.style.display = shopVisible ? 'block' : 'none';
+            if (shopVisible) {
+                updateShop();
+            }
+        }
+
+        function showTab(tab) {
+            currentTab = tab;
+            updateShop();
+        }
+
+        function updateDisplay() {
+            document.getElementById('coins').textContent = format(coins);
+            document.getElementById('cps').textContent = format(getCps());
+            document.getElementById('renacs').textContent = rebirths;
+            document.getElementById('totalclicks').textContent = format(totalClicks);
+
+            // Clicker
+            const cp = getClickPower();
+            document.getElementById('clicker').innerHTML = `
+                <div class="emoji huge">${characters[equipped].emoji}</div>
+                <div class="name big">${characters[equipped].name}</div>
+                <div class="power">+${format(cp)} por clic</div>
+            `;
+
+            // Equip
+            const owned = characters.filter(c => c.owned);
+            document.getElementById('equip-container').innerHTML = owned.map((c, idx) => {
+                const ii = c.id;
+                return `<div class="equip-btn ${equipped === ii ? 'active' : ''}" onclick="equip(${ii})">
+                    <div class="equip-emoji">${c.emoji}</div>
+                </div>`;
+            }).join('');
+
+            // Event
+            const now = Date.now();
+            const timeLeft = (eventEndTime - now) / 1000;
+            const timerEl = document.getElementById('event-timer');
+            if (timeLeft > 0) {
+                const mins = Math.floor(timeLeft / 60);
+                const secs = Math.floor(timeLeft % 60);
+                timerEl.textContent = `¡EVENTO x2 CLICS! ${mins}:${secs.toString().padStart(2, '0')}`;
+                timerEl.style.display = 'block';
+                clickEventMulti = 2;
+                document.getElementById('clicker').classList.add('event');
+            } else {
+                timerEl.style.display = 'none';
+                clickEventMulti = 1;
+                document.getElementById('clicker').classList.remove('event');
+                eventEndTime = 0;
+            }
+
+            if (shopVisible) updateShop();
+        }
+
+        function updateShop() {
+            // Tabs
+            document.getElementById('tabs').innerHTML = tabs.map(t => `
+                <button class="tab-btn ${currentTab === t ? 'active' : ''}" onclick="showTab('${t}')">${t.toUpperCase()}</button>
+            `).join('');
+
+            // Content
+            let content = '';
+            if (currentTab === 'personajes') {
+                content = characters.map((c, i) => `
+                    <div class="shop-item">
+                        <div class="shop-emoji">${c.emoji}</div>
+                        <div>${c.name}</div>
+                        ${c.owned ? '<div class="bought">¡COMPRADO!</div>' : `<button class="buy-btn" onclick="buyChar(${i})" ${coins < c.cost ? 'disabled' : ''}>${format(c.cost)}</button>`}
+                    </div>
+                `).join('');
+            } else if (currentTab === 'multiplicadores') {
+                content = multipliers.map((m, i) => `
+                    <div class="shop-item">
+                        <div style="font-size:2em;">💎</div>
+                        <div>${m.name}</div>
+                        <div>x${format(m.multi)}</div>
+                        ${m.owned ? '<div class="bought">¡COMPRADO!</div>' : `<button class="buy-btn" onclick="buyMulti(${i})" ${coins < m.cost ? 'disabled' : ''}>${format(m.cost)}</button>`}
+                    </div>
+                `).join('');
+            } else if (currentTab === 'mascotas') {
+                content = pets.map((p, i) => {
+                    const nextCost = getNextPetCost(i);
+                    return `
+                        <div class="pet-shop-item">
+                            <div class="shop-emoji">${p.emoji}</div>
+                            <div>${p.name}</div>
+                            <div>x${p.count} (+${format(p.gps)}/s)</div>
+                            <button class="buy-btn" onclick="buyPet(${i})" ${coins < nextCost ? 'disabled' : ''}>${format(nextCost)}</button>
+                        </div>
+                    `;
+                }).join('');
+            } else if (currentTab === 'renacer') {
+                const rMulti = getRebirthMulti();
+                content = `
+                    <div class="rebirth-info">
+                        <div>Renacimientos: ${rebirths}</div>
+                        <div>Bonus permanente: x${format(rMulti)}</div>
+                        <div>Próximo: ${format(nextRebirthCost)} oro</div>
+                        <button class="rebirth-btn" onclick="doRebirth()" ${coins < nextRebirthCost ? 'disabled' : ''}>¡RENACER!</button>
+                        <p>¡Resetea oro y mascotas por +12% multi (acum.)!</p>
+                    </div>
+                `;
+            }
+            document.getElementById('tab-content').innerHTML = `<div class="shop-section">${content}</div>`;
+        }
+
+        function saveGame() {
+            const save = {
+                coins,
+                totalClicks,
+                rebirths,
+                nextRebirthCost,
+                equipped,
+                ownedChars: Array.from(ownedChars),
+                petCounts: pets.map(p => p.count),
+                multiOwneds: multipliers.map(m => m.owned)
+            };
+            localStorage.setItem('epicClickerSave', JSON.stringify(save));
+        }
+
+        function loadGame() {
+            try {
+                const data = JSON.parse(localStorage.getItem('epicClickerSave'));
+                if (!data) return initGame();
+                coins = data.coins || 0;
+                totalClicks = data.totalClicks || 0;
+                rebirths = data.rebirths || 0;
+                nextRebirthCost = data.nextRebirthCost || 1e12;
+                equipped = data.equipped || 0;
+                ownedChars = new Set(data.ownedChars || [0]);
+                data.petCounts?.forEach((cnt, i) => { pets[i].count = cnt; });
+                data.multiOwneds?.forEach((own, i) => { multipliers[i].owned = own; });
+                characters.forEach((c, i) => { c.owned = ownedChars.has(i); });
+                computeCpsRaw();
+                computeGlobalMulti();
+                if (!characters[equipped]?.owned) {
+                    const firstOwned = Array.from(ownedChars)[0] || 0;
+                    equipped = firstOwned;
+                }
+            } catch (e) {
+                console.log('Error loading:', e);
+                initGame();
+            }
+        }
+
+        function initGame() {
+            ownedChars.add(0);
+            characters[0].owned = true;
+            document.body.style.background = characters[0].bg;
+            computeGlobalMulti();
+            computeCpsRaw();
+        }
+
+        // Start
+        window.addEventListener('load', () => {
+            loadGame();
+            updateDisplay();
+            cpsInterval = setInterval(() => {
+                coins += getCps() / 10;
+                updateDisplay();
+            }, 100);
+            setInterval(saveGame, 5000);
+            window.addEventListener('beforeunload', saveGame);
+        });
+    </script>
+</body>
+</html>
